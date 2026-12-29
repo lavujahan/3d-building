@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Commercial cum Hotel, Thondayad: 3D building</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="c" aria-label="3D model of the building"></canvas>
+<header><h1>Commercial cum Hotel</h1><p>Thondayad, Calicut</p></header>
+<nav id="floors" aria-label="Floors"></nav>
+<aside id="info" aria-live="polite"></aside>
+<section id="spec" aria-labelledby="spec-name" hidden><header><h2 id="spec-name"></h2><button id="spec-close" type="button">Close</button></header><div id="spec-body" tabindex="0" aria-label="Floor details"></div></section>
+<div id="quad" hidden><span>Top</span><span>Road front</span><span>Pool side</span><span>3D</span></div>
+<div id="walkpad" hidden>
+  <p>Drag to look. W A S D or the arrows to walk.</p>
+  <div><button data-k="KeyA" aria-label="Step left">◀</button><button data-k="KeyW" aria-label="Walk forward">▲</button><button data-k="KeyS" aria-label="Walk back">▼</button><button data-k="KeyD" aria-label="Step right">▶</button></div>
+</div>
+<div id="fade"></div>
+<div id="caption" hidden><div><span></span><b></b></div><p><button id="tour-photo" type="button">Photo</button><button id="stop" type="button">Stop tour</button></p><i id="bar"></i></div>
+<div id="photo" role="dialog" aria-label="Photo" hidden><canvas></canvas><div><span aria-live="polite"></span><button id="photo-save" type="button">Save picture</button><button id="photo-close" type="button">Close</button></div></div>
+<footer>
+  <div id="slider" hidden><label for="range"></label><input id="range" type="range" min="0" max="100"><button id="axis" type="button"></button></div>
+  <div id="views" role="group" aria-label="Camera views"></div>
+  <div id="tools" role="group" aria-label="View tools"></div>
+</footer>
+<p id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Neighbouring heights are estimates.</p>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

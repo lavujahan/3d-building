@@ -1,0 +1,4 @@
+Furniture models and materials from Poly Haven (https://polyhaven.com), licence CC0.
+Roads, place names and some buildings: (c) OpenStreetMap contributors (https://www.openstreetmap.org/copyright), licence ODbL.
+Other building outlines: Google Open Buildings (https://sites.research.google/open-buildings/), licence CC BY 4.0, via the VIDA combined set (ODbL). Moved a few metres to match the roads.
+Tree positions and heights: High Resolution Canopy Height Maps by Meta and World Resources Institute, licence CC BY 4.0. Reduced to single trees.
