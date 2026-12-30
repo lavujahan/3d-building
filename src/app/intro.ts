@@ -6,7 +6,7 @@ import { warmLift } from './lift';
 import { calm, hero, live, persp, target, touch } from './rig';
 import { S, set } from './store';
 
-const TITLE = 2500, MOST = 20000, SECS = 2.6;  // ms the loading screen shows at least, enough to read one highlight, counted from the moment the page opens, so loading is part of it; ms at most while things are still being made ready; seconds of the building before the menu
+const MOST = 20000, SECS = 2.6;  // ms at most while things are still being made ready; seconds of the building before the menu
 let made = false; export const hidden = () => S().intro === 'wait' && !made;
 // Everything heavy happens here, while there is nothing to turn yet. Anything left for later would stop the picture just when the visitor first moves it.
 const say = (text: string, done: number, secs: number) => { const el = document.getElementById('opening'); if (!el) return; el.querySelector('[role=status]')!.textContent = text; el.style.setProperty('--time', secs + 's'); el.style.setProperty('--done', String(done)); el.dataset.step = text; };   // the bar moves towards the end of the step and waits there; it is full only when the building is ready
@@ -24,6 +24,6 @@ export function stepIntro(raw: number) {
   const s = S(); if (!s.intro) return; touch();
   if (!made) return;
   // under the brown screen a few pictures are drawn unseen, as the first ones are slow
-  if (s.intro === 'wait') { const now = performance.now(); if (++intro.drawn > 3 && now > TITLE) { if (calm()) return endIntro(); set({ intro: 'play' }); } } else intro.t += Math.min(raw, 0.1);
+  if (s.intro === 'wait') { if (++intro.drawn > 3) { if (calm()) return endIntro(); set({ intro: 'play' }); } } else intro.t += Math.min(raw, 0.1);
   const u = intro.t / SECS; if (u >= 1) return endIntro(); path(u, persp.position); target().copy(hero().c); persp.lookAt(target());
 }

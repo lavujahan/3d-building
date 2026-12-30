@@ -10,12 +10,12 @@
 #opening { position: fixed; inset: 0; z-index: 50; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: max(9vh, 40px) 28px max(6vh, 32px); text-align: center; color: #fff8ee; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; background: radial-gradient(circle at 50% 42%, #8f6d57, #6f5141 80%); transition: opacity .9s ease-in-out; }
 #opening.parting { opacity: 0; } #opening.done { display: none; }
 #opening p, #opening h2 { margin: 0; } #opening img { display: block; width: min(210px, 52vw); height: auto; }
-.why { display: grid; width: min(560px, 100%); } .why > div { grid-area: 1 / 1; opacity: 0; animation: why 14s linear infinite both; animation-delay: calc((var(--i) - var(--first, 0)) * 3.5s - .6s); }
+.why { display: grid; width: min(560px, 100%); } .why > div { grid-area: 1 / 1; opacity: 0; animation: why 8s linear infinite both; animation-delay: calc((var(--i) - var(--first, 0)) * 2s - .3s); } #opening.parting .why > div { animation-play-state: paused; }
 .why h2 { font: 400 clamp(32px, 5vw, 50px)/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; text-wrap: balance; } .why p { padding-top: 12px; font-size: clamp(17px, 1.6vw, 20px); text-wrap: balance; }
 @keyframes why { 0% { opacity: 0; transform: translateY(10px); } 4%, 22% { opacity: 1; transform: none; } 25.5%, 100% { opacity: 0; transform: translateY(-6px); } }
 .load { width: min(340px, 100%); } .load b { display: block; font-weight: 600; } .load i { display: block; height: 4px; margin: 14px 0 10px; border-radius: 4px; overflow: hidden; background: #ffffff38; }
 .load i::after { content: ""; display: block; height: 100%; border-radius: 4px; background: #f3d3a0; transform-origin: left; transform: scaleX(var(--done, .3)); transition: transform var(--time, 1.6s) cubic-bezier(.2, .7, .3, 1); animation: start 30s linear both; } #opening[data-step] .load i::after { animation: none; }
-.load small { display: block; min-height: 21px; font-size: 14px; opacity: 0; animation: later .5s 7s both; } @keyframes later { to { opacity: 1; } } @keyframes start { 0% { transform: scaleX(.02); animation-timing-function: ease-out; } 9% { transform: scaleX(.28); animation-timing-function: cubic-bezier(.1, .5, .4, 1); } 100% { transform: scaleX(.6); } }
+.load small { display: block; min-height: 21px; font-size: 14px; opacity: 0; animation: later .5s 9s both; } @keyframes later { to { opacity: 1; } } @keyframes start { 0% { transform: scaleX(.02); animation-timing-function: ease-out; } 9% { transform: scaleX(.28); animation-timing-function: cubic-bezier(.1, .5, .4, 1); } 100% { transform: scaleX(.6); } }
 @media (max-height: 460px) { #opening { padding-block: 18px; } #opening img { width: 120px; } }
 @media (prefers-reduced-motion: reduce) { @keyframes why { 0% { opacity: 0; } 4%, 22% { opacity: 1; } 25.5%, 100% { opacity: 0; } } }
 </style>
