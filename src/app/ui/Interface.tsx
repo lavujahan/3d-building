@@ -10,6 +10,7 @@ import { keys } from '../walk';
 import { refresh } from '../interiors';
 import { endIntro } from '../intro';
 import { roomsOn } from '../rooms360';
+import { Contact } from './Contact';
 import { Hint } from './Hint';
 import { Markers } from './Markers';
 import { Opening } from './Opening';
@@ -77,8 +78,9 @@ export function Interface() {
   return <>
     <div inert={!!room}>
       <header className="on-scene pointer-events-none fixed top-3 left-4 text-white wide:top-5 wide:left-6"><h1 className="font-title text-lg leading-tight wide:text-xl">Commercial cum Hotel</h1><p className="text-[13px] text-white/85">Thondayad, Calicut</p></header>
-      {quad && <div className="pointer-events-none fixed inset-0 grid grid-cols-2 grid-rows-2">{['Top', 'Road front', 'Pool side', '3D'].map((t, i) => <span key={t} className={`on-scene border border-[#8fa0a6] px-4 py-3 font-semibold text-white ${i % 2 ? 'text-right' : 'text-center'}`}>{t}</span>)}</div>}
+      {quad && <div className="pointer-events-none fixed inset-0 grid grid-cols-2 grid-rows-2">{['Top', 'Road front', 'Pool side', '3D'].map((t, i) => <span key={t} className={`on-scene border border-[#8fa0a6] px-4 py-3 font-semibold text-white ${i === 1 ? 'text-left' : i % 2 ? 'text-right' : 'text-center'}`}>{t}</span>)}</div>}
       {tour !== null ? <Tour i={tour} /> : <><Markers /><Floors />{!quad && !inside && !spec && <Caption />}<Menus /></>}
+      <Contact />
       {walk && inside && <WalkPad />}
       <p className="pointer-events-none fixed inset-x-0 bottom-0 bg-[#1a151199] text-center text-[9.5px] leading-4 whitespace-nowrap wide:text-[11px]">Map data © <a className="pointer-events-auto underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a className="pointer-events-auto underline" href="https://sites.research.google/open-buildings/" target="_blank" rel="noopener">Google Open Buildings</a>. Trees: <a className="pointer-events-auto underline" href="https://registry.opendata.aws/dataforgood-fb-forests/" target="_blank" rel="noopener">Meta, WRI</a><span className="max-wide:hidden">. Neighbouring building heights are estimates.</span></p>
     </div>
