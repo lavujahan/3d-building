@@ -1,4 +1,4 @@
-// Fades the brown title screen of the opening. It stands in index.html, outside the program, so it shows before anything has loaded.
+// Fades the loading screen into the building. It stands in index.html, outside the program, so it shows before anything has loaded.
 import { useLayoutEffect } from 'react';
 import { endIntro } from '../intro';
 import { S, useViewer } from '../store';

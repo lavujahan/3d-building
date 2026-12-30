@@ -8,13 +8,6 @@
 html, body, #root { height: 100%; overflow: hidden; }
 body { background: #2b221c; color: var(--color-ink); font-size: 14px; line-height: 1.35; }
 .on-scene { text-shadow: 0 1px 3px #0009, 0 0 18px #0006; }
-/* the opening: a soft brown screen in the building's colours with its name, which fades into the building */
-#opening { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: radial-gradient(circle at 50% 42%, #b39079, #94705a 75%); transition: opacity .9s ease-in-out; }
-#opening.parting { opacity: 0; }
-#opening.done { display: none; }
-.opening-title { text-align: center; color: #fff8ee; text-shadow: 0 1px 2px #4a2c1899; }
-.opening-title h1 { font-family: var(--font-title); font-size: clamp(38px, 5vw, 60px); line-height: 1.1; text-wrap: balance; }
-.opening-title p { margin-top: 12px; font-size: 19px; }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes ring { 70%, 100% { transform: scale(1.9); opacity: 0; } }
 @keyframes hint { 0%, 100% { opacity: 0; } 12%, 88% { opacity: 1; } }

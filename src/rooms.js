@@ -142,3 +142,5 @@ export function flatten(root) {
   const out = new Map(), walk = (k, m) => { (out.get(k) ?? out.set(k, []).get(k)).push(m); for (const p of k.parts) walk(p.part, m.clone().multiply(new THREE.Matrix4().makeRotationY(p.turn).setPosition(p.x, p.z, -p.y))); };
   walk(root, new THREE.Matrix4()); return [...out];
 }
+// Where the two rooms with their own finer light are, and their lamps. Both rooms are built for this, so it is asked for in the worker.
+export const roomFacts = () => Object.fromEntries(['hotel', 'reception'].map((n) => { const { box, lamps, centre } = ROOMS[n](); return [n, { box, lamps, centre }]; }));

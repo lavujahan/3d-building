@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { M, lit, volume } from './materials.js';
-import { ROOMS, flatten } from './rooms.js';
+import { flatten, roomFacts } from './rooms.js';
 import { SPACE, SPACES } from './spaces.js';
 
 const loader = new GLTFLoader(), cache = {}, light = {}, ready = {}, pending = {}; let info = null;
@@ -41,9 +41,10 @@ async function build(name, data, pause) {
 // Gets the floor ready and hands it over; until then the simple furniture stays in view. pause: waits for a moment when the work will not be noticed.
 export async function openFloor(k, data, done, pause = async () => {}) {
   const name = SPACE[k]; if (!name || pending[name] || ready[name]) return; pending[name] = true;
-  try { if (k >= 5 && k <= 8) await getLight('hotel'); if (k === 1) await getLight('reception'); [light.hotelNow, light.receptionNow] = [await light.hotel, await light.reception]; ready[name] = await build(name, data, pause); await pause(); done(k); } catch (e) { console.error(e); pending[name] = false; }
+  try { if (k >= 5 && k <= 8) await getLight('hotel'); if (k === 1) await getLight('reception'); [light.hotelNow, light.receptionNow] = [await light.hotel, await light.reception]; const built = await build(name, data, pause); await detail(); ready[name] = built; await pause(); done(k); } catch (e) { console.error(e); pending[name] = false; }
 }
-const DETAIL = { hotel: ROOMS.hotel(), reception: ROOMS.reception() };   // rooms with their own finer light
+let DETAIL = null;                                           // rooms with their own finer light; known once a floor is open
+const detail = () => (DETAIL ??= new Promise((ok, no) => { const w = new Worker(new URL('./floor.worker.js', import.meta.url), { type: 'module' }); w.onerror = (e) => { w.terminate(); no(new Error(e.message)); }; w.onmessage = (e) => { w.terminate(); ok(e.data); }; w.postMessage({ detail: true }); }).catch(() => roomFacts()).then((d) => { DETAIL = d; }));
 const inBox = (b, p, level) => p.x > b[0] && p.x < b[3] && -p.z > b[1] && -p.z < b[4] && p.y > level && p.y < level + b[5];
 const zoneOf = (s, p) => { const d = ([a, b, c, e]) => Math.hypot(Math.max(a - p.x, 0, p.x - c), Math.max(b + p.z, 0, -p.z - e)); return s.zones.reduce((m, z, i) => { const v = d(z); return v < m[1] ? [i, v] : m; }, [0, 1e9])[0]; };
 function brightnessAt(v, lum, p, level) {                   // typical light within a few steps of the camera, favouring what is ahead
