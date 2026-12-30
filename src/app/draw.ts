@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SoftShading } from '../shading.js';
-import { cutOn, M, volume } from '../materials.js';
+import { cutOn, M, photosOf, volume } from '../materials.js';
 import { lamps } from '../interior.js';
 import { ENTRY_LAMPS } from '../entrance.js';
 import { SHOTS } from '../tour.js';
@@ -32,13 +32,13 @@ let engineGL: THREE.WebGLRenderer; const soft = () => !phone && live.W > 760;
 export function fit() { if (!composer && soft()) composer = new SoftShading(engineGL); composer?.setSize(live.W, live.H); }   // corner and contact shading (skipped on phones, also when held sideways)
 export const scaled = (k: number) => { if (!composer || !soft()) return false; composer.use(k); return true; };   // draws the scene smaller and enlarges it; the page's own picture keeps its size, so nothing blinks
 // Gets a floor's materials ready in the background, so opening it does not make the picture stop.
-export async function warm(root: THREE.Object3D) {
+export async function warm(root: THREE.Object3D, most = 3000) {
   const { gl, scene } = engine; if (!gl) return; gl.setRenderTarget(composer && soft() ? composer.color : null); const done = gl.compileAsync(root, persp, scene); gl.setRenderTarget(null);
-  await Promise.race([done, new Promise((ok) => setTimeout(ok, 3000))]);
+  await Promise.race([done, new Promise((ok) => setTimeout(ok, most))]);
 }
 // Sends shapes and pictures to the graphics card a few at a time. All at once, the first picture of a floor would take half a second.
-export async function upload(root: THREE.Object3D, shapes: (m: THREE.Mesh) => THREE.BufferGeometry[]) {
-  const { gl } = engine; if (!gl) return; const plain = new THREE.MeshBasicMaterial(), tiny = new THREE.WebGLRenderTarget(1, 1), scene = new THREE.Scene(), cam = new THREE.Camera(), geos = new Set<THREE.BufferGeometry>(), maps = new Set<THREE.Texture>(), pause = () => new Promise((ok) => setTimeout(ok, 12));
+export async function upload(root: THREE.Object3D, shapes: (m: THREE.Mesh) => THREE.BufferGeometry[], rest: () => Promise<void> = async () => {}) {
+  const { gl } = engine; if (!gl) return; const plain = new THREE.MeshBasicMaterial(), tiny = new THREE.WebGLRenderTarget(1, 1), scene = new THREE.Scene(), cam = new THREE.Camera(), geos = new Set<THREE.BufferGeometry>(), maps = new Set<THREE.Texture>(), pause = () => new Promise((ok) => setTimeout(ok, 12)).then(rest);
   root.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; shapes(m).forEach((g) => geos.add(g)); for (const v of Object.values(m.material)) if ((v as THREE.Texture)?.isTexture && (v as THREE.Texture).image) maps.add(v as THREE.Texture); });
   for (const t of maps) { gl.initTexture(t); await pause(); }
   let size = 0; const send = () => { const was = gl.getRenderTarget(), auto = gl.shadowMap.needsUpdate; gl.shadowMap.needsUpdate = false; gl.setRenderTarget(tiny); gl.render(scene, cam); gl.setRenderTarget(was); gl.shadowMap.needsUpdate = auto; scene.clear(); size = 0; };
@@ -79,10 +79,16 @@ function sizeLabels(cam: THREE.Camera, h: number) {
   const s = S(); if (isInside(s) || (s.floor === null && !spots.visible)) return; const o = cam as THREE.OrthographicCamera, flat = o.isOrthographicCamera, k = (2 * (flat ? o.top : Math.tan(THREE.MathUtils.degToRad((cam as THREE.PerspectiveCamera).fov / 2)))) / h, m = (live.W < 760 ? 0.72 : 1) * (flat ? 0.75 : 1);
   (spots.visible ? spots : labels[s.floor!]).children.forEach((l) => l.scale.set(l.userData.px[0] * k * m, l.userData.px[1] * k * m, 1));
 }
+// Before the first picture, behind the brown screen: photographs, shaders and shapes go to the graphics card without the page waiting for any of them.
+export async function prepare() {
+  const { gl, scene } = engine, seen = new Set<THREE.Texture>(), used: THREE.Object3D[] = []; ranges(gl); chooseLevels(persp.position, false, true); roomLight(gl, scene); placeBulbs();
+  scene.traverseVisible((o) => { const m = o as THREE.Mesh; if (!m.isMesh || !m.layers.isEnabled(0)) return; used.push(m); for (const v of Object.values(m.material)) if ((v as THREE.Texture)?.isTexture) seen.add(v as THREE.Texture); });
+  await Promise.all([warm(scene, 15000), photosOf(seen)]); const parts = { traverse: (f: (o: THREE.Object3D) => void) => used.forEach(f) } as THREE.Object3D; await upload(parts, (m) => [m.geometry]);
+}
 export function draw(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
-  if (!lights.sun || !live.controls) return; const s = S(), { W, H } = live, ins = isInside(s);
+  if (!lights.sun || !live.controls) return; gl.info.autoReset = false; gl.info.reset(); const s = S(), { W, H } = live, ins = isInside(s);
   const aside = s.spec && !ins && !s.quad && W > 760 ? 190 : 0; if (live.side !== aside) { live.side = calm() || Math.abs(aside - live.side) < 1 ? aside : live.side + (aside - live.side) * 0.16; touch(); }
-  ranges(gl); gl.setScissorTest(s.quad); persp.aspect = W / H; chooseLevels(persp.position, ins); roomLight(gl, scene); placeBulbs(); if (ins) persp.clearViewOffset(); else persp.setViewOffset(W, H, -live.side, s.quad ? H * 0.12 : lift(), W, H); persp.updateProjectionMatrix();
+  ranges(gl); gl.setScissorTest(s.quad); persp.aspect = W / H; chooseLevels(persp.position, ins, !ins && s.floor === null); roomLight(gl, scene); placeBulbs(); if (ins) persp.clearViewOffset(); else persp.setViewOffset(W, H, -live.side, s.quad ? H * 0.12 : lift(), W, H); persp.updateProjectionMatrix();
   if (!s.quad) {
     const cam = activeCamera(); if (isoOn()) { FOG.near = cam.userData.d + 160; FOG.far = cam.userData.d + 900; } gl.setViewport(0, 0, W, H); sizeLabels(cam, H); if (composer && soft()) composer.render(scene, cam); else gl.render(scene, cam);
     if ((s.floor !== null || spots.visible) && !ins) { gl.autoClear = false; gl.render(overlay, cam); gl.autoClear = true; } live.after?.(cam); return;

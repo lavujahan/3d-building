@@ -1,0 +1,48 @@
+// Draws the leaf sheet, the tree pictures and the ground seen from the air. Runs in tools/trees.html, driven by tools/trees.mjs.
+import * as THREE from 'three';
+import { KINDS, SHEET, TILTS, TURNS, WIDE, tree } from '/src/trees.js';
+import real from '/src/locality.json'; import map from '/src/surroundings.json';
+const rnd = (i, j = 0) => { const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return v - Math.floor(v); }, V = (...a) => new THREE.Vector3(...a);
+const gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap; gl.shadowMap.autoUpdate = false; gl.setClearColor(0, 0);
+const save = async (name, c, q) => { const b = await new Promise((ok) => c.toBlob(ok, 'image/webp', q)); await fetch('/save/' + name, { method: 'POST', body: b }); return `${name} ${c.width}x${c.height} ${Math.round(b.size / 1024)} KB`; }, canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+// an overcast sky: ten soft suns with shadows, so depth between leaves is dark without any one light direction
+function sky(scene, size, centre) { for (let i = 0; i < 10; i++) { const h = 0.3 + 0.7 * ((i + 0.5) / 10), a = i * 2.39996, q = Math.sqrt(1 - h * h), l = new THREE.DirectionalLight('#ffffff', 0.42 * h + 0.06); l.position.copy(centre).add(V(q * Math.cos(a), h, q * Math.sin(a)).multiplyScalar(size * 2)); l.target.position.copy(centre); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.01, far: size * 4 }); l.shadow.normalBias = size * 0.004; l.shadow.bias = -0.0008; scene.add(l, l.target); } scene.add(new THREE.AmbientLight('#dfe8d8', 0.75)); }
+function leaf(L, W, hue, fold) {                      // pointed leaf along +x with a midrib
+  const p = [], c = [], n = 5, col = new THREE.Color(), rib = new THREE.Color(); col.setHSL(...hue); rib.setHSL(hue[0], hue[1] * 0.8, hue[2] * 1.5); const w = (t) => W * Math.sin(Math.PI * Math.min(1, t * 0.92 + 0.05)) ** 0.8 * (1 - t * 0.25);
+  for (let i = 0; i < n; i++) for (const e of [-1, 1]) { const a = i / n, b = (i + 1) / n, P = (t, k) => [L * t, -0.18 * L * t * t + Math.abs(k) * fold * W, k * w(t)]; for (const [t, k] of e > 0 ? [[a, 0], [a, 1], [b, 1], [a, 0], [b, 1], [b, 0]] : [[a, 0], [b, -1], [a, -1], [a, 0], [b, 0], [b, -1]]) { p.push(...P(t, k)); const q = k ? col : rib; c.push(q.r, q.g, q.b); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+}
+function twig(kind) {                                 // a leafy branch end seen from the front, filling a disc
+  const s = new THREE.Scene(), m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.7 }), N = kind ? 420 : 280;
+  for (let i = 0; i < N; i++) { const r = Math.sqrt(rnd(i, 1 + kind)) * 0.86, a = i * 2.39996, L = (kind ? 0.17 : 0.3) * (0.75 + 0.5 * rnd(i, 4)), young = rnd(i, 8) > 0.9, g = leaf(L, L * (kind ? 0.24 : 0.14), [young ? 0.2 : 0.235 + 0.05 * rnd(i, 5), 0.42 + 0.16 * rnd(i, 6), (young ? 0.27 : 0.15) + 0.08 * rnd(i, 7)], 0.5), o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.rotation.order = 'YXZ'; o.rotation.set((rnd(i, 9) - 0.5) * 1.3, -a + (rnd(i, 10) - 0.5) * 1.6, (rnd(i, 11) - 0.65) * 0.9); o.position.set(Math.cos(a) * (r * 0.95 - L * 0.55), rnd(i, 12) * 0.34 * (1.2 - r), Math.sin(a) * (r * 0.95 - L * 0.55)); s.add(o); }
+  sky(s, 1.3, V(0, 0, 0)); const c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 9); c.position.set(0, 4, 0); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); return [s, c];
+}
+function frond() {                                    // coconut leaf lying along x
+  const s = new THREE.Scene(), m = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.6 }); for (let i = 0; i < 118; i++) for (const e of [-1, 1]) { const t = 0.03 + (0.96 * i) / 118, L = 0.93 * Math.sin(Math.PI * (0.16 + t * 0.78)) ** 0.6 * (0.9 + 0.12 * rnd(i, e)), g = leaf(L, 0.026, [0.2 + 0.05 * rnd(i, 3), 0.44 + 0.12 * rnd(i, 4), 0.15 + 0.09 * rnd(i, e + 6)], 0.4), o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; o.rotation.order = 'YXZ'; o.rotation.set((rnd(i, 7) - 0.5) * 0.9, -e * (1.12 - 0.62 * t + (rnd(i, e + 2) - 0.5) * 0.16), 0); o.position.set(t * 8 - 4, rnd(i, 9) * 0.04, 0); s.add(o); }
+  const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.045, 8, 6).rotateZ(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#6f7a35' })); rib.position.y = 0.03; s.add(rib); sky(s, 4.2, V(0, 0, 0)); const c = new THREE.OrthographicCamera(-4, 4, 1, -1, 0.1, 30); c.position.set(0, 9, 0); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); return [s, c];
+}
+async function leaves() {
+  const N = 1024, out = canvas(N, N), g = out.getContext('2d'), put = ([s, c], [u0, v0, u1, v1]) => { const w = (u1 - u0) * N, h = (v1 - v0) * N; gl.setPixelRatio(1); gl.setSize(w * 2, h * 2); gl.shadowMap.needsUpdate = true; gl.render(s, c); g.imageSmoothingQuality = 'high'; g.drawImage(gl.domElement, u0 * N, (1 - v1) * N, w, h); };
+  put(twig(0), SHEET.a); put(twig(1), SHEET.b); put(frond(), SHEET.frond); const y0 = N * 0.75; g.fillStyle = '#6b5f50'; g.fillRect(0, y0, N, N / 4); for (let i = 0; i < 2600; i++) { const x = rnd(i, 1) * N, y = y0 + rnd(i, 2) * 256, l = 60 + rnd(i, 3) * 90; g.fillStyle = `rgba(${l + 14},${l + 4},${l - 8},.35)`; g.fillRect(x, y, 1 + rnd(i, 4) * 4, 8 + rnd(i, 5) * 34); }
+  return out;
+}
+async function views(sheet) {
+  const C = 128, rows = (KINDS.length * TURNS * TILTS.length) / WIDE, out = canvas(C * WIDE, C * rows), g = out.getContext('2d'), t = new THREE.CanvasTexture(sheet); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true, roughness: 0.9 }); g.imageSmoothingQuality = 'high'; gl.setSize(C * 3, C * 3);
+  KINDS.forEach((_, k) => {
+    const s = new THREE.Scene(), o = new THREE.Mesh(tree(k, true), m); o.castShadow = o.receiveShadow = true; s.add(o); sky(s, 0.85, V(0, 0.5, 0)); gl.shadowMap.needsUpdate = true;
+    TILTS.forEach((deg, r) => { for (let a = 0; a < TURNS; a++) { const e = (deg * Math.PI) / 180, q = (a / TURNS) * Math.PI * 2, h = 0.5 * (Math.cos(e) + Math.sin(e)), c = new THREE.OrthographicCamera(-0.5, 0.5, h, -h, 0.1, 9); c.position.set(Math.cos(q) * Math.cos(e) * 4, 0.5 + Math.sin(e) * 4, Math.sin(q) * Math.cos(e) * 4); c.lookAt(0, 0.5, 0); gl.render(s, c); const n = (k * TILTS.length + r) * TURNS + a; g.drawImage(gl.domElement, (n % WIDE) * C, out.height - (Math.floor(n / WIDE) + 1) * C, C, C); } });
+  }); return out;
+}
+// The land from the air: 2,048 m square around the plot's corner, one point per metre. Yards and paths of red earth, scrub, and shade under every real tree.
+function ground() {
+  const N = 2048, c = canvas(N, N), g = c.getContext('2d'), P = (x, y) => [x + N / 2, y + N / 2], blob = (x, y, r, rgb, a) => { const l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, `rgba(${rgb},${a})`); l.addColorStop(0.55, `rgba(${rgb},${a * 0.75})`); l.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = l; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  g.fillStyle = '#6f7c48'; g.fillRect(0, 0, N, N); for (let i = 0; i < 2600; i++) blob(rnd(i, 1) * N, rnd(i, 2) * N, 14 + rnd(i, 3) ** 2 * 90, ['142,118,80', '88,106,54', '104,120,64', '126,130,78', '78,96,50'][i % 5], 0.3);
+  const homes = [...real.homes.map(([, ...q]) => Array.from({ length: q.length / 2 }, (_, k) => [q[k * 2], q[k * 2 + 1]])), ...map.buildings.map((b) => b.p)];
+  homes.forEach((p, i) => { const n = p.length, x = p.reduce((s, q) => s + q[0], 0) / n, y = p.reduce((s, q) => s + q[1], 0) / n, r = Math.max(...p.map((q) => Math.hypot(q[0] - x, q[1] - y))); blob(...P(x + (rnd(i, 1) - 0.5) * r, y + (rnd(i, 2) - 0.5) * r), r * 2.1 + 3, ['150,104,72', '158,122,88', '140,112,82'][i % 3], 0.62); });
+  g.lineCap = 'round'; homes.forEach((p, i) => { if (rnd(i, 5) < 0.35) return; const a = rnd(i, 6) * 6.28; g.strokeStyle = 'rgba(158,114,80,.5)'; g.lineWidth = 2 + rnd(i, 7) * 1.6; g.beginPath(); g.moveTo(...P(...p[0])); g.quadraticCurveTo(...P(p[0][0] + Math.cos(a) * 14, p[0][1] + Math.sin(a) * 14), ...P(p[0][0] + Math.cos(a + 0.5) * 32, p[0][1] + Math.sin(a + 0.5) * 32)); g.stroke(); });
+  for (let i = 0; i < real.trees.length; i += 4) { const [x, y, h, r] = real.trees.slice(i, i + 4), d = Math.hypot(x - 10, y - 10); blob(...P(x, y), r * 1.7 + 1, '44,56,26', 0.4); if (d > 80) blob(...P(x - h * 0.42, y + h * 0.36), r * 1.25, '30,38,22', 0.42); }
+  for (let i = 0; i < 9000; i++) { const x = rnd(i, 21) * N - N / 2, y = rnd(i, 22) * N - N / 2; if (Math.hypot(x - 10, y - 10) > 655 && Math.sin(x * 0.013 + 1) + Math.sin(y * 0.017 + x * 0.004) > -0.5) blob(...P(x, y), 4 + rnd(i, 23) * 6, '40,52,25', 0.6); }      // nothing is mapped out there: just wooded land in the haze
+  for (let i = 0; i < 90000; i++) { const l = rnd(i, 3) > 0.5; g.fillStyle = l ? 'rgba(206,196,140,.13)' : 'rgba(24,30,12,.16)'; g.fillRect(rnd(i, 1) * N, rnd(i, 2) * N, 1 + rnd(i, 4) * 2, 1 + rnd(i, 5) * 2); }
+  return c;
+}
+try { const sheet = await leaves(), done = await Promise.all([save('leaves.webp', sheet, 0.86), save('views.webp', await views(sheet), 0.84), save('ground.webp', ground(), 0.72)]); await fetch('/save/done', { method: 'POST', body: done.join('\n') }); } catch (e) { await fetch('/save/failed', { method: 'POST', body: String(e.stack) }); }

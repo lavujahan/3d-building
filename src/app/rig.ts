@@ -22,7 +22,7 @@ export const persp = new THREE.PerspectiveCamera(38, 1, 0.1, 2200), isoCam = new
 interface Orbit { target: THREE.Vector3; enableDamping: boolean; dampingFactor: number; minPolarAngle: number; maxPolarAngle: number; getAzimuthalAngle(): number; update(): void }
 type Fly = { t: number; turn: [number, number] } | { t: number; p0: THREE.Vector3; p1: THREE.Vector3; c0: THREE.Vector3; c1: THREE.Vector3 };
 // live: values that change from frame to frame
-export const live = { controls: null as Orbit | null, fly: null as Fly | null, dirty: 3, invalidate: () => {}, shadows: () => {}, after: null as ((cam: THREE.Camera) => void) | null, tourT: 0, W: 1, H: 1, moved: 0, side: 0 };   // moved: when the picture last changed; side: px the scene stands to the right, to clear the details panel
+export const live = { controls: null as Orbit | null, fly: null as Fly | null, dirty: 3, invalidate: () => {}, shadows: () => {}, after: null as ((cam: THREE.Camera) => void) | null, tourT: 0, W: 1, H: 1, moved: 0, held: false, side: 0 };   // held: a finger or mouse button is down; moved: when the picture last changed; side: px the scene stands to the right, to clear the details panel
 export const touch = () => { live.dirty = 3; live.moved = performance.now(); live.invalidate(); };
 export const target = () => live.controls!.target;
 // The end of a glide. The controls go on creeping by less than a pixel for seconds; this drops what is left, so the picture comes to rest once.

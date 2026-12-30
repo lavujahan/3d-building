@@ -1,9 +1,10 @@
-// The clouds and the title of the opening. index.html holds the same clouds, so they are there before the program has loaded.
+// Fades the brown title screen of the opening. It stands in index.html, outside the program, so it shows before anything has loaded.
+import { useLayoutEffect } from 'react';
 import { endIntro } from '../intro';
-import { useViewer } from '../store';
+import { S, useViewer } from '../store';
 export function Opening() {
-  const stage = useViewer((s) => s.intro); if (!stage) return null;
-  return <div className="fixed inset-0 z-50 overflow-hidden" onPointerDown={() => { if (stage === 'play') endIntro(); }}>
-    <div className={`clouds ${stage === 'play' ? 'parting' : ''}`} />
-    <div className="opening-title on-scene"><h1>Commercial cum Hotel</h1><p>Thondayad, Calicut</p></div></div>;
+  const stage = useViewer((s) => s.intro), el = document.getElementById('opening');
+  useLayoutEffect(() => { if (!el) return; el.className = stage === 'play' ? 'parting' : ''; }, [el, stage]);
+  useLayoutEffect(() => { if (!el) return; const tap = () => { if (S().intro === 'play') endIntro(); }; el.addEventListener('pointerdown', tap); return () => { el.removeEventListener('pointerdown', tap); el.className = 'done'; }; }, [el]);
+  return null;
 }

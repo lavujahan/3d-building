@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "share": "vite preview --host 0.0.0.0 --port 5180 --strictPort",
     "check": "node tools/check.mjs",
+    "trees": "node tools/trees.mjs",
     "rooms": "node tools/rooms.mjs",
     "typecheck": "tsc -p ."
   },

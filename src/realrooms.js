@@ -34,14 +34,14 @@ function make(name, floor) {                                 // in a worker; on 
     w.postMessage({ name, floor });
   }).catch((e) => { console.warn('Furniture is made on the page instead:', e.message); return SPACES[name][1](floor); });
 }
-async function build(name, data) {
-  const s = await make(name, data.floors[SPACES[name][0]]), { root, tops } = await assemble(s, name);
+async function build(name, data, pause) {
+  const s = await make(name, data.floors[SPACES[name][0]]); await pause(); const { root, tops } = await assemble(s, name);
   return { name, root, tops, box: s.box, lamps: s.lamps, zones: s.zones, light: await getLight(name), env: {} };
 }
-// Gets the floor ready and hands it over; until then the simple furniture stays in view.
-export async function openFloor(k, data, done) {
+// Gets the floor ready and hands it over; until then the simple furniture stays in view. pause: waits for a moment when the work will not be noticed.
+export async function openFloor(k, data, done, pause = async () => {}) {
   const name = SPACE[k]; if (!name || pending[name] || ready[name]) return; pending[name] = true;
-  try { if (k >= 5 && k <= 8) await getLight('hotel'); if (k === 1) await getLight('reception'); [light.hotelNow, light.receptionNow] = [await light.hotel, await light.reception]; ready[name] = await build(name, data); done(k); } catch (e) { console.error(e); pending[name] = false; }
+  try { if (k >= 5 && k <= 8) await getLight('hotel'); if (k === 1) await getLight('reception'); [light.hotelNow, light.receptionNow] = [await light.hotel, await light.reception]; ready[name] = await build(name, data, pause); await pause(); done(k); } catch (e) { console.error(e); pending[name] = false; }
 }
 const DETAIL = { hotel: ROOMS.hotel(), reception: ROOMS.reception() };   // rooms with their own finer light
 const inBox = (b, p, level) => p.x > b[0] && p.x < b[3] && -p.z > b[1] && -p.z < b[4] && p.y > level && p.y < level + b[5];

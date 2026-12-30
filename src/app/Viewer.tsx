@@ -10,7 +10,7 @@ import { chooseFloor, showStop } from './actions';
 import { activeCamera, FLAT, goto, isoOn, live, model, moved, persp, placeTour, rest, snapIso, stepFly, touch } from './rig';
 import { engine } from './engine';
 import { lodStats } from './lod';
-import { playIntro, stepIntro } from './intro';
+import { hidden, playIntro, stepIntro } from './intro';
 import { stepLift } from './lift';
 import { Scene } from './Scene';
 import { isInside, S, useViewer } from './store';
@@ -49,6 +49,7 @@ function Loop() {
   }, -2);
   useFrame(() => {                             // draws; Fiber leaves drawing to the highest number
     if (S().photo) { pace.idle = true; return; } glide();
+    if (hidden()) return;                      // still behind the brown screen, and not ready to be drawn
     if (live.dirty > 0) { live.dirty--; if (!phone && pace.sharp && pace.step) ratio(gl, false); const t = pace.drawn = performance.now(); draw(gl, scene); stats.frames++; stats.ms += performance.now() - t; if (!pace.idle) { if (phone) judgePhone(gl, scene, raw.current); else judge(raw.current); } pace.idle = false; invalidate(); }
     else {
       const now = performance.now(); clearTimeout(pace.timer); if (!pace.sharp) { const left = REST - (now - pace.drawn); if (left > 0) pace.timer = window.setTimeout(invalidate, left + 5); else { ratio(gl, true); draw(gl, scene); if (pace.step && now - pace.lowered > RETRY) { pace.step--; pace.lowered = now; } } }   // now and then try a finer step again: the computer may only have been busy
@@ -64,11 +65,11 @@ function Controls() {
 function useWalking(el: HTMLElement | null) {
   useEffect(() => {
     if (!el) return; let drag: [number, number] | null = null, at = [0, 0]; const click = (e: MouseEvent) => { if (Math.hypot(e.offsetX - at[0], e.offsetY - at[1]) <= 5) pick(e.offsetX, e.offsetY); };
-    const down = (e: PointerEvent) => { at = [e.offsetX, e.offsetY]; if (S().walk) { drag = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); } else live.fly = null; }, up = () => { drag = null; };
+    const down = (e: PointerEvent) => { live.held = true; at = [e.offsetX, e.offsetY]; if (S().walk) { drag = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); } else live.fly = null; }, up = () => { drag = null; live.held = false; };
     const move = (e: PointerEvent) => { if (!S().walk || !drag) return; look.yaw += (e.clientX - drag[0]) * 0.004; look.pitch = Math.max(-1.2, Math.min(1.2, look.pitch + (e.clientY - drag[1]) * 0.004)); drag = [e.clientX, e.clientY]; touch(); };
     const kd = (e: KeyboardEvent) => { if (S().walk && MOVE.includes(e.code)) { keys.add(e.code); e.preventDefault(); touch(); } }, ku = (e: KeyboardEvent) => keys.delete(e.code), clear = () => keys.clear();
-    el.addEventListener('pointerdown', down, true); el.addEventListener('click', click); el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', clear);
-    return () => { el.removeEventListener('pointerdown', down, true); el.removeEventListener('click', click); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', clear); };
+    el.addEventListener('pointerdown', down, true); el.addEventListener('click', click); el.addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', clear);
+    return () => { el.removeEventListener('pointerdown', down, true); el.removeEventListener('click', click); el.removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', clear); };
   }, [el]);
 }
 function Walking() { useWalking(useThree((s) => s.gl.domElement)); return null; }

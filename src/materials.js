@@ -1,5 +1,6 @@
 // Materials. Every texture is drawn in code and mapped by world position, so nothing needs UVs or image files.
 import * as THREE from 'three';
+import { phone } from './device.js';
 
 export const cutOn = { value: 0 };
 
@@ -78,8 +79,19 @@ if(volOn>0.5){
   };
   return m;
 }
-const loader = new THREE.TextureLoader();
-function photo(name, map) { const t = loader.load(`assets/textures/${name}/${map}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (map === 'color') t.colorSpace = THREE.SRGBColorSpace; return t; }
+// Photographed materials. The browser unpacks each picture beside the page, once, however many materials share it. Phones get the relief at half size, which their screens cannot show finer.
+const photos = new Map(); export const photosOf = (textures) => Promise.all([...photos.values()].filter((p) => textures.has(p.t)).map((p) => p.done));
+const unpack = async (t, url, more) => {
+  const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeQuality: 'high', ...more };
+  try { t.image = await createImageBitmap(await (await fetch(url)).blob(), o); t.flipY = false; } catch { t.image = await new THREE.ImageLoader().loadAsync(url); } t.needsUpdate = true;
+};
+function photo(name, map) {
+  const url = `assets/textures/${name}/${map}.jpg`; if (photos.has(url)) return photos.get(url).t; const t = new THREE.Texture(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (map === 'color') t.colorSpace = THREE.SRGBColorSpace;
+  photos.set(url, { t, done: typeof window === 'undefined' ? null : unpack(t, url, phone && map !== 'color' ? { resizeWidth: 512, resizeHeight: 512 } : {}).catch((e) => console.warn(e.message)) }); return t;      // the workers and the Node tools need no pictures
+}
+export function scanned(url, clear = false) {           // one picture used as it is. clear: it has see-through parts
+  const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; photos.set(url, { t, done: typeof window === 'undefined' ? null : unpack(t, url, clear ? { premultiplyAlpha: 'premultiply' } : {}).catch((e) => console.warn(e.message)) }); return t;
+}
 
 // tex: drawn texture; scan: photographed material; relief: only its surface relief; size: metres per repeat; grain: 'u' | 'v'
 function mat(color, o = {}) {
@@ -110,7 +122,7 @@ export function mapUV(g, m, dims) {
 export const M = {
   // building
   wall: mat('#f3ede1', { relief: 'white_plaster_02', size: 1.8, bump: 0.45, roughness: 0.92 }), fin: mat('#ffffff', { tex: T.laterite, size: 1.2 }), col: mat('#d8cdb8'), slab: mat('#d9d2c4'),
-  shade: mat('#ffffff', { scan: 'clay_roof_tiles_02', size: 2.6 }), frame: mat('#4a2f1e', { roughness: 0.55 }), rail: mat('#33393b', { metalness: 0.5, roughness: 0.5 }), door: mat('#c08a60', { scan: 'teak_veneer', grain: 'u', size: 1.2, roughness: 0.75 }),
+  roofs: mat('#ffffff', { scan: 'clay_roof_tiles_02', size: 2.6, vertexColors: true }), shade: mat('#ffffff', { scan: 'clay_roof_tiles_02', size: 2.6 }), frame: mat('#4a2f1e', { roughness: 0.55 }), rail: mat('#33393b', { metalness: 0.5, roughness: 0.5 }), door: mat('#c08a60', { scan: 'teak_veneer', grain: 'u', size: 1.2, roughness: 0.75 }),
   lift: mat('#b9a06c', { metalness: 0.75, roughness: 0.32 }), stair: mat('#cfc7b8'), deck: mat('#d8b48e', { scan: 'teak_veneer', grain: 'u', size: 1.3 }), tile: mat('#e3f0f1'), earth: mat('#a5684c'), paving: mat('#cfc9bb', { tex: T.stone, size: 1.2 }), road: mat('#5d6266'),
   grass: mat('#8fa86c'), fence: mat('#ffffff', { tex: T.laterite, size: 1.2 }), green: mat('#4d7d3c'), leaf: mat('#3f7a35', { roughness: 0.6 }), trunk: mat('#8d7a62'),
   // floors
