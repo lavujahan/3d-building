@@ -16,7 +16,7 @@ export const around = buildSurroundings(data.site.plot[0]) as THREE.Group;
 export const { overlay, labels, spots } = makeLabels(data, places);
 
 export const FLAT = new Set<ViewName>(['front', 'pool', 'rear', 'ramp']);
-export const VIEWS: Record<ViewName, [string, [number, number, number]]> = { aerial: ['Aerial 3D', [0.72, 0.62, 0.92]], iso: ['Isometric', [1, 1, 1]], area: ['Surroundings', [0.42, 0.62, 0.92]], front: ['Road front', [0, 0.04, 1]], pool: ['Pool side', [1, 0.04, 0]], rear: ['Rear', [0, 0.04, -1]], ramp: ['Ramp side', [-1, 0.04, 0]], top: ['Top', [0, 1, 0.0001]] };
+export const VIEWS: Record<ViewName, [string, [number, number, number]]> = { aerial: ['Sky view', [0.72, 0.62, 0.92]], iso: ['3D plan', [1, 1, 1]], area: ['Surroundings', [0.42, 0.62, 0.92]], front: ['Road front', [0, 0.04, 1]], pool: ['Pool side', [1, 0.04, 0]], rear: ['Rear', [0, 0.04, -1]], ramp: ['Ramp side', [-1, 0.04, 0]], top: ['Top', [0, 1, 0.0001]] };
 
 export const persp = new THREE.PerspectiveCamera(38, 1, 0.1, 2200), isoCam = new THREE.OrthographicCamera();
 interface Orbit { target: THREE.Vector3; enableDamping: boolean; dampingFactor: number; minPolarAngle: number; maxPolarAngle: number; getAzimuthalAngle(): number; update(): void }

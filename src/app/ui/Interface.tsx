@@ -49,9 +49,9 @@ function Row({ children }: { children: ReactNode }) {
 function Menus() {
   const s = useViewer(useShallow(({ view, walk, tour, quad, doll, evening, cut, explode, floor }) => ({ view, still: !walk && tour === null && !quad, walk, quad, doll, evening, cut: !!cut, explode: !!explode, floor })));
   const items: [string, boolean | undefined, () => void][] = [
-    ['Walk inside', s.walk, () => act.setWalk(!S().walk)], ['Tour', undefined, act.startTour], ['Dollhouse', s.doll, act.toggleDoll], ['Evening', s.evening, () => set({ evening: !S().evening })],
+    ['Walk inside', s.walk, () => act.setWalk(!S().walk)], ['Tour', undefined, act.startTour], ['Open roof', s.doll, act.toggleDoll], ['Evening', s.evening, () => set({ evening: !S().evening })],
     ...(Object.keys(VIEWS) as ViewName[]).map((v): [string, boolean, () => void] => [VIEWS[v][0], s.still && s.view === v, () => act.chooseView(v)]),
-    ['Section cut', s.cut, act.toggleCut], ['Exploded', s.explode, act.toggleExplode], ['4 views', s.quad, act.toggleQuad]];
+    ['Cut view', s.cut, act.toggleCut], ['Floors apart', s.explode, act.toggleExplode], ['4 views', s.quad, act.toggleQuad]];
   return <footer className="rise pointer-events-none fixed inset-x-0 bottom-[23px] z-40 flex flex-col items-center gap-2 px-2.5 wide:px-4">
     {!s.walk && <Slider />}<Row>{items.map(([name, on, go]) => <Button key={name} on={on} onClick={go} className="shrink-0">{name}</Button>)}</Row>
   </footer>;
