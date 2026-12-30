@@ -62,10 +62,6 @@ export function syncIso() {
   const { W, H } = live, d = Math.max(400, persp.position.distanceTo(target()) * 1.7), hh = halfHeight(), hw = (hh * W) / H;
   Object.assign(isoCam, { left: -hw, right: hw, top: hh, bottom: -hh, near: 1, far: d + 1400 }); isoCam.userData.d = d; isoCam.position.copy(target()).addScaledVector(away(), d); isoCam.lookAt(target()); isoCam.setViewOffset(W, H, -live.side, lift(), W, H); isoCam.updateMatrixWorld(); return isoCam;
 }
-export function isoPhotoCam() {                // Photo needs a perspective camera: a very long lens from far away looks the same
-  const c = new THREE.PerspectiveCamera(2, live.W / live.H, 1, 10), d = halfHeight() / Math.tan(rad(1));
-  c.position.copy(target()).addScaledVector(away(), d); c.lookAt(target()); c.near = Math.max(1, d - 600); c.far = d + 1400; c.userData.back = d - persp.position.distanceTo(target()); c.updateProjectionMatrix(); c.updateMatrixWorld(); return c;
-}
 export function snapIso() {                    // after a turn, settle on the nearest of the four true isometric corners
   if (!isoOn() || live.fly) return; const from = live.controls!.getAzimuthalAngle(), q = Math.PI / 2, to = Math.round((from - q / 2) / q) * q + q / 2;
   if (Math.abs(to - from) > 0.001) { live.fly = { t: calm() ? 1 : 0, turn: [from, to] }; touch(); }

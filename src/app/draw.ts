@@ -11,7 +11,6 @@ import { SPACE } from '../spaces.js';
 import { phone } from '../device.js';
 import { facade } from '../surroundings.js';
 import { engine } from './engine';
-import { drawClouds } from './intro';
 import { chooseLevels } from './lod';
 import { activeCamera, calm, data, FLAT, indoors, isoOn, labels, lift, live, overlay, persp, spots, subject, target, touch } from './rig';
 import { isInside, outdoors, S } from './store';
@@ -86,7 +85,7 @@ export function draw(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
   ranges(gl); gl.setScissorTest(s.quad); persp.aspect = W / H; chooseLevels(persp.position, ins); roomLight(gl, scene); placeBulbs(); if (ins) persp.clearViewOffset(); else persp.setViewOffset(W, H, -live.side, s.quad ? H * 0.12 : lift(), W, H); persp.updateProjectionMatrix();
   if (!s.quad) {
     const cam = activeCamera(); if (isoOn()) { FOG.near = cam.userData.d + 160; FOG.far = cam.userData.d + 900; } gl.setViewport(0, 0, W, H); sizeLabels(cam, H); if (composer && soft()) composer.render(scene, cam); else gl.render(scene, cam);
-    if ((s.floor !== null || spots.visible) && !ins) { gl.autoClear = false; gl.render(overlay, cam); gl.autoClear = true; } drawClouds(gl); live.after?.(cam); return;
+    if ((s.floor !== null || spots.visible) && !ins) { gl.autoClear = false; gl.render(overlay, cam); gl.autoClear = true; } live.after?.(cam); return;
   }
   const w = W / 2, h = H / 2, { c } = subject(); scene.fog = null;
   quadCams.forEach((cam, i) => {
