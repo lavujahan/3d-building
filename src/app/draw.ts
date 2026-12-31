@@ -11,6 +11,7 @@ import { SPACE } from '../spaces.js';
 import { phone } from '../device.js';
 import { facade } from '../surroundings.js';
 import { engine } from './engine';
+import { drawsWith, FEW_LAMPS } from './shaders';
 import { chooseLevels } from './lod';
 import { activeCamera, calm, data, FLAT, indoors, isoOn, labels, lift, live, overlay, persp, spots, subject, target, touch } from './rig';
 import { isInside, outdoors, S } from './store';
@@ -26,7 +27,8 @@ let studio: THREE.Texture, composer: any = null, R = 0; const eye = { key: '', e
 
 export function begin(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
   const pm = new THREE.PMREMGenerator(gl); studio = scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); scene.fog = FOG; gl.shadowMap.autoUpdate = false; live.shadows = () => { gl.shadowMap.needsUpdate = true; };
-  engineGL = gl; fit();
+  gl.debug.checkShaderErrors = import.meta.env.DEV;   // reading the reports makes the page wait for the graphics card
+  engineGL = gl; fit(); drawsWith(() => (composer && soft() ? composer.color : null), () => lights.bulbs);
 }
 let engineGL: THREE.WebGLRenderer; const soft = () => !phone && live.W > 760;
 export function fit() { if (!composer && soft()) composer = new SoftShading(engineGL); composer?.setSize(live.W, live.H); }   // corner and contact shading (skipped on phones, also when held sideways)
@@ -64,7 +66,6 @@ export function roomLight(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
     if (key !== eye.key) { eye.key = key; eye.e = want; } else eye.e *= (want / eye.e) ** 0.07; if (Math.abs(want / eye.e - 1) > 0.02) touch(); const e = eye.e; gl.toneMappingExposure = e; hemi.intensity = (hemi0 * base) / e; if (s.evening) { sun.intensity *= base / e; scene.backgroundIntensity = base / e; }
   }
 }
-const FEW_LAMPS = [0, 1, 5].map((i) => ENTRY_LAMPS[i]);      // phones: front porch, back porch and lobby; each light costs time on every point of the picture
 function placeBulbs() {                       // six real lights, moved to the lamps that matter most
   const s = S(), k = s.floor, ins = isInside(s), air = !s.quad && s.evening && (k === null || (k === 1 && (outdoors(s) || !indoors()))), list: number[][] = air ? (phone ? FEW_LAMPS : ENTRY_LAMPS) : k === null || s.quad ? [] : (lamps as unknown as number[][][])[k], power = room ? 0 : s.evening ? 13 : ins ? 2.5 : 0; let use: number[][] = [];
   if (power && list.length) { if (ins) use = [...list].sort(byDistance).slice(0, 6); else { use = [list[0]]; while (use.length < Math.min(6, list.length)) { let best = list[0], bd = -1; for (const l of list) { const d = Math.min(...use.map((u) => Math.hypot(u[0] - l[0], u[1] - l[1]))); if (d > bd) { bd = d; best = l; } } use.push(best); } } }
@@ -93,10 +94,10 @@ export function draw(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
     const cam = activeCamera(); if (isoOn()) { FOG.near = cam.userData.d + 160; FOG.far = cam.userData.d + 900; } gl.setViewport(0, 0, W, H); sizeLabels(cam, H); if (composer && soft()) composer.render(scene, cam); else gl.render(scene, cam);
     if ((s.floor !== null || spots.visible) && !ins) { gl.autoClear = false; gl.render(overlay, cam); gl.autoClear = true; } live.after?.(cam); return;
   }
-  const w = W / 2, h = H / 2, { c } = subject(); scene.fog = null;
+  const w = W / 2, h = H / 2, { c } = subject(), haze = [FOG.near, FOG.far]; FOG.near = 1e6; FOG.far = 2e6;   // no haze; taking it away altogether would need other programs
   quadCams.forEach((cam, i) => {
     const r = i ? 22 + s.explode * 5 : 19, a = w / h, hh = a < 1 ? r / a : r, u = (2 * hh) / h, sx = i === 1 || W < 760 ? 0 : 80 * u, sy = i === 2 ? 52 * u : 0, ctr = i ? new THREE.Vector3(10, 15 + s.explode * 5, -11) : c;   // shifted clear of the floor list and toolbars
     Object.assign(cam, { left: -hh * a - sx, right: hh * a - sx, top: hh - sy, bottom: -hh - sy }); cam.position.copy(ctr).addScaledVector(cam.userData.d, 120); cam.lookAt(ctr); cam.updateProjectionMatrix(); const x = i % 2 ? w : 0, y = i < 2 ? h : 0; gl.setViewport(x, y, w, h); gl.setScissor(x, y, w, h); gl.render(scene, cam);
   });
-  scene.fog = FOG; gl.setViewport(w, 0, w, h); gl.setScissor(w, 0, w, h); gl.render(scene, persp);
+  [FOG.near, FOG.far] = haze; gl.setViewport(w, 0, w, h); gl.setScissor(w, 0, w, h); gl.render(scene, persp);
 }

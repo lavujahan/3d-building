@@ -13,16 +13,17 @@ import { roomsOn } from '../rooms360';
 import { Contact } from './Contact';
 import { Hint } from './Hint';
 import { Markers } from './Markers';
+import { Quick } from './Quick';
 import { Opening } from './Opening';
 import { Bar, Button, num, panel } from './parts';
 
-const Details = lazy(() => import('./Details')), RoomCard = lazy(() => import('./RoomCard'));
+const Details = lazy(() => import('./Details')), Info = lazy(() => import('./Info')), RoomCard = lazy(() => import('./RoomCard'));
 const SHORT = ['B', 'G', '1', '2', '3', '4', '5', '6', '7', 'T'];
 
 const Floors = memo(function Floors() {
   const floor = useViewer((s) => s.floor), rows: [number | null, string, string][] = [[null, 'All', 'Whole building'], ...[...SHORT.keys()].reverse().map((k): [number, string, string] => [k, SHORT[k], data.floors[k].name])];
   return <nav aria-label="Floors" className="fixed top-1/2 right-2 -translate-y-[54%] wide:right-4"><ul className="flex flex-col rounded-full border border-line bg-panel p-1">{rows.map(([k, short, name]) => <li key={short} className="group relative">
-    <Button on={floor === k} aria-label={name} className="grid h-[30px] w-[34px] place-items-center !p-0 text-[13px] tabular-nums wide:h-[34px] wide:w-[38px]" onClick={() => { if (k === null) { act.leave(); act.pick(null); } else act.chooseFloor(k); }}>{short}</Button>
+    <Button on={floor === k} aria-label={name} className="grid h-[30px] w-[34px] place-items-center !p-0 text-[13px] tabular-nums wide:h-[34px] wide:w-[38px]" onClick={() => { if (k === null) act.whole(); else act.chooseFloor(k); }}>{short}</Button>
     <span aria-hidden className="pointer-events-none absolute top-1/2 right-full mr-2 hidden -translate-y-1/2 rounded-full bg-panel px-3 py-1 text-[13px] whitespace-nowrap group-focus-within:block group-hover:block">{name}</span></li>)}</ul></nav>;
 });
 function Caption() {                           // what is on screen, in words
@@ -49,10 +50,10 @@ function Row({ children }: { children: ReactNode }) {
 function Menus() {
   const s = useViewer(useShallow(({ view, walk, tour, quad, doll, evening, cut, explode, floor }) => ({ view, still: !walk && tour === null && !quad, walk, quad, doll, evening, cut: !!cut, explode: !!explode, floor })));
   const items: [string, boolean | undefined, () => void][] = [
-    ['Walk inside', s.walk, () => act.setWalk(!S().walk)], ['Tour', undefined, act.startTour], ['Open roof', s.doll, act.toggleDoll], ['Evening', s.evening, () => set({ evening: !S().evening })],
+    ['Walk inside', s.walk, act.toggleWalk], ['Tour', undefined, act.startTour], ['Open roof', s.doll, act.toggleDoll], ['Evening', s.evening, act.toggleEvening],
     ...(Object.keys(VIEWS) as ViewName[]).map((v): [string, boolean, () => void] => [VIEWS[v][0], s.still && s.view === v, () => act.chooseView(v)]),
     ['Cut view', s.cut, act.toggleCut], ['Floors apart', s.explode, act.toggleExplode], ['4 views', s.quad, act.toggleQuad]];
-  return <footer className="rise pointer-events-none fixed inset-x-0 bottom-[23px] z-40 flex flex-col items-center gap-2 px-2.5 wide:px-4">
+  return <footer className="pointer-events-none fixed inset-x-0 bottom-[23px] z-40 flex flex-col items-center gap-2 px-2.5 wide:px-4">
     {!s.walk && <Slider />}<Row>{items.map(([name, on, go]) => <Button key={name} on={on} onClick={go} className="shrink-0">{name}</Button>)}</Row>
   </footer>;
 }
@@ -68,23 +69,24 @@ function Tour({ i }: { i: number }) {
     <div><span className="text-mute">{data.floors[q.floor].name}</span><b className="block text-xl font-bold">{q.name}</b></div><Button onClick={act.stopTour}>Stop tour</Button><i id="tour-bar" className="absolute bottom-0 left-0 h-1 w-full origin-left bg-accent" /></div></>;
 }
 function Loading() {                           // shown while a floor's furniture and light arrive
-  const { active, progress } = useProgress(); useEffect(() => { if (!active) refresh(); }, [active]); if (!active) return null;
-  return <div role="status" className="pointer-events-none fixed inset-x-0 top-0 h-[3px] bg-accent/20"><span className="sr-only">Loading</span><div className="h-full origin-left bg-accent transition-transform duration-300" style={{ transform: `scaleX(${progress / 100})` }} /></div>;
+  const { active, progress } = useProgress(), busy = useViewer((s) => s.busy); useEffect(() => { if (!active) refresh(); }, [active]); if (!active && !busy) return null;
+  return <div role="status" className="pointer-events-none fixed inset-x-0 top-0 h-[3px] bg-accent/20"><span className="sr-only">Loading</span><div className="h-full origin-left bg-accent transition-transform duration-300" style={{ transform: `scaleX(${active ? progress / 100 : 0.7})` }} /></div>;
 }
 export function Interface() {
-  const { inside, walk, tour, quad, spec, floor, room, intro } = useViewer(useShallow((s) => ({ inside: isInside(s), walk: s.walk, tour: s.tour, quad: s.quad, spec: s.spec, floor: s.floor, room: s.room, intro: s.intro })));
-  useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.code !== 'Escape') return; const s = S(); if (s.intro) endIntro(); else if (s.room) set({ room: null }); else if (s.spec) set({ spec: false }); else if (s.walk) act.setWalk(false); else if (s.tour !== null) act.stopTour(); }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, []);
-  if (intro) return <Opening />;
+  const { inside, walk, tour, quad, spec, info, floor, room, intro } = useViewer(useShallow((s) => ({ inside: isInside(s), walk: s.walk, tour: s.tour, quad: s.quad, spec: s.spec, info: s.info, floor: s.floor, room: s.room, intro: s.intro })));
+  useEffect(() => { const esc = (e: KeyboardEvent) => { if (e.code !== 'Escape') return; const s = S(); if (s.intro) endIntro(); else if (s.room) set({ room: null }); else if (s.info) set({ info: null }); else if (s.spec) set({ spec: false }); else if (s.walk) act.setWalk(false); else if (s.tour !== null) act.stopTour(); }; addEventListener('keydown', esc); return () => removeEventListener('keydown', esc); }, []);
+  // The menu is made during the opening, too faint to see but above the brown screen, as the browser does not draw what is covered. The browser needs up to a second to prepare its first drawing of it; left for later, that stopped the picture just when the visitor began to turn it.
   return <>
-    <div inert={!!room}>
+    {intro && <Opening />}
+    <div inert={!!room || !!intro} className={`transition-opacity duration-400 ${intro ? 'relative z-60 opacity-[0.004]' : ''}`}>
       <header className="on-scene pointer-events-none fixed top-3 left-4 text-white wide:top-5 wide:left-6"><h1 className="font-title text-lg leading-tight wide:text-xl">Commercial cum Hotel</h1><p className="text-[13px] text-white/85">Thondayad, Calicut</p></header>
       {quad && <div className="pointer-events-none fixed inset-0 grid grid-cols-2 grid-rows-2">{['Top', 'Road front', 'Pool side', '3D'].map((t, i) => <span key={t} className={`on-scene border border-[#8fa0a6] px-4 py-3 font-semibold text-white ${i === 1 ? 'text-left' : i % 2 ? 'text-right' : 'text-center'}`}>{t}</span>)}</div>}
-      {tour !== null ? <Tour i={tour} /> : <><Markers /><Floors />{!quad && !inside && !spec && <Caption />}<Menus /></>}
-      <Contact />
+      {tour !== null ? <Tour i={tour} /> : <><Markers /><Floors />{!quad && !inside && !spec && !info && <Caption />}<Menus /></>}
+      <Contact />{tour === null && <Quick />}
       {walk && inside && <WalkPad />}
       <p className="pointer-events-none fixed inset-x-0 bottom-0 bg-[#1a151199] text-center text-[9.5px] leading-4 whitespace-nowrap wide:text-[11px]">Map data © <a className="pointer-events-auto underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a className="pointer-events-auto underline" href="https://sites.research.google/open-buildings/" target="_blank" rel="noopener">Google Open Buildings</a>. Trees: <a className="pointer-events-auto underline" href="https://registry.opendata.aws/dataforgood-fb-forests/" target="_blank" rel="noopener">Meta, WRI</a><span className="max-wide:hidden">. Neighbouring building heights are estimates.</span></p>
     </div>
-    <Suspense fallback={null}>{spec && floor !== null && <Details key={floor} k={floor} />}{room && floor !== null && <RoomCard id={room} floor={floor} />}</Suspense>
-    <Hint /><Loading />
+    <Suspense fallback={null}>{info && <Info key={info} />}{spec && floor !== null && <Details key={floor} k={floor} />}{room && floor !== null && <RoomCard id={room} floor={floor} />}</Suspense>
+    {!intro && <><Hint /><Loading /></>}
   </>;
 }

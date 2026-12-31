@@ -80,7 +80,7 @@ if(volOn>0.5){
   return m;
 }
 // Photographed materials. The browser unpacks each picture beside the page, once, however many materials share it. Phones get the relief at half size, which their screens cannot show finer.
-const photos = new Map(); export const photosOf = (textures) => Promise.all([...photos.values()].filter((p) => textures.has(p.t)).map((p) => p.done));
+const photos = new Map(); export const allPhotos = () => [...photos.values()]; export const photosOf = (textures) => Promise.all([...photos.values()].filter((p) => textures.has(p.t)).map((p) => p.done));
 const unpack = async (t, url, more) => {
   const o = { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', resizeQuality: 'high', ...more };
   try { t.image = await createImageBitmap(await (await fetch(url)).blob(), o); t.flipY = false; } catch { t.image = await new THREE.ImageLoader().loadAsync(url); } t.needsUpdate = true;

@@ -1,12 +1,12 @@
 // Opening a floor: the floors above rise and fade away; closing it brings them back down.
 import * as THREE from 'three';
 import { lit, M } from '../materials.js';
-import { warm } from './draw';
 import { calm, live, model, touch } from './rig';
 import { isInside, S, set } from './store';
 
 const SECS = 1.25, fade = { value: 1 }, ghosts = new Map<THREE.Material, THREE.Material>(), patched = new Set<unknown>(Object.values(M));
 let run: { t: number; dir: 1 | -1; base: number; groups: [THREE.Object3D, number][]; meshes: [THREE.Mesh, THREE.Material, boolean][] } | null = null;
+export { ghost as ghostOf };
 function ghost(m: THREE.Material) {            // the same material, able to dissolve
   let g = ghosts.get(m); if (!g) {
     g = m.clone(); if (patched.has(m) && !m.transparent) lit(g); const first = g.onBeforeCompile;
@@ -25,6 +25,3 @@ export function changeFloor(to: number | null) {   // call before the floor chan
   run = { t: 0, dir: b < a ? 1 : -1, base: low, groups, meshes }; set({ lifting: { floors, roof, cover: low === 0 } }); place(); live.shadows(); touch();
 }
 export function stepLift(raw: number) { if (!run) return; run.t = Math.min(1, run.t + Math.min(raw, 0.1) / SECS); if (run.t === 1) finishLift(); else { place(); touch(); } }
-export function warmLift() {                   // compile the dissolving materials ahead of the first use
-  const seen = new Set<THREE.Material>(), g = new THREE.Group(); [...model.floors, model.roof].forEach((f) => f.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || (m as any).isInstancedMesh || seen.has(m.material)) return; seen.add(m.material); g.add(new THREE.Mesh(m.geometry, ghost(m.material))); })); return warm(g);
-}

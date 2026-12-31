@@ -24,6 +24,8 @@ type Fly = { t: number; turn: [number, number] } | { t: number; p0: THREE.Vector
 // live: values that change from frame to frame
 export const live = { controls: null as Orbit | null, fly: null as Fly | null, dirty: 3, invalidate: () => {}, shadows: () => {}, after: null as ((cam: THREE.Camera) => void) | null, tourT: 0, W: 1, H: 1, moved: 0, held: false, side: 0 };   // held: a finger or mouse button is down; moved: when the picture last changed; side: px the scene stands to the right, to clear the details panel
 export const touch = () => { live.dirty = 3; live.moved = performance.now(); live.invalidate(); };
+// Waits until nobody has moved the view for a moment, so work in the background never makes the picture stop. Not for longer than max ms, nor once it is wanted now.
+export async function quiet(now: () => boolean, max = 20000) { const from = performance.now(); while (performance.now() - from < max && !now() && (live.held || performance.now() - live.moved < 700 || S().lifting)) await new Promise((ok) => setTimeout(ok, 100)); }
 export const target = () => live.controls!.target;
 // The end of a glide. The controls go on creeping by less than a pixel for seconds; this drops what is left, so the picture comes to rest once.
 let resting = false; export const moved = () => { if (!resting) touch(); };
